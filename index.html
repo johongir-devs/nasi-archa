@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Archa</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:Nunito,system-ui,sans-serif;user-select:none}
+body{background:radial-gradient(circle at 50% 20%,#1f3a68,#0b1730 75%);color:#fff;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit}
+button{border:0;cursor:pointer;color:inherit;background:none}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+#stage{flex:1;position:relative;overflow:hidden;min-height:0;touch-action:none}
+#tree{position:absolute;left:0;right:0;top:106px;bottom:4px;width:100%;height:calc(100% - 110px);transform-origin:50% 50%}
+.chip{position:absolute;z-index:3;background:#ffffff22;border-radius:30px;height:44px;min-width:44px;padding:0 14px;font-weight:800}
+#lang{left:14px;top:12px}#sound{right:14px;top:12px;padding:0}#admin{right:68px;top:12px;padding:0}
+#moon{position:absolute;right:46px;top:66px;width:42px;height:42px;border-radius:50%;box-shadow:-11px 7px 0 0 #e9ddb5;transform:rotate(-8deg)}
+#title{position:absolute;z-index:3;left:50%;top:62px;transform:translateX(-50%);max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(#ee4b56,#d32f3d);padding:12px 24px;border-radius:14px;font-weight:900;font-size:18px;box-shadow:0 5px 0 #9d1f2b}
+#tools{position:absolute;right:12px;bottom:10px;z-index:3;display:flex;flex-direction:column;gap:9px}
+#tools button{width:48px;height:48px;border-radius:15px;background:#0d1b36cc;border:1px solid #ffffff2b;font-size:24px}
+#tools #palette{background:linear-gradient(135deg,#5ec8c0,#f59ac0,#f8c56c);border:0}
+#mail{position:absolute;left:14px;bottom:14px;z-index:3;width:66px;height:80px}
+#hint{position:absolute;z-index:3;right:70px;bottom:14px;max-width:215px;background:#0a1630e6;border-radius:13px;padding:10px 13px;font-size:13px;font-weight:800;line-height:1.4}
+.badge{position:absolute;right:-5px;top:-5px;min-width:24px;height:24px;border-radius:12px;background:#f6c33f;color:#4a2d00;font:900 13px/24px system-ui;padding:0 6px}
+#sheet{position:relative;z-index:4;background:#fbf3e4;color:#38240f;border-radius:28px 28px 0 0;padding:0 18px calc(14px + env(safe-area-inset-bottom));max-height:50%;overflow-y:auto}
+#grab{display:block;width:100%;height:30px}#grab::after{content:"";display:block;width:54px;height:6px;border-radius:3px;background:#d8c39b;margin:auto}
+#sheet.small #content{display:none}
+.big{display:block;width:100%;padding:16px;border-radius:20px;font-weight:900;font-size:17px;color:#38240f;background:linear-gradient(#fbd15a,#eca91f);box-shadow:0 5px 0 #bd7f0c;margin-bottom:16px}
+.alt{background:#fffdf6;box-shadow:none;border:2px solid #f3c64d}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;text-align:center;font-size:13px;font-weight:800}
+.row button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:#38240f;font-weight:800}
+.ico{position:relative;width:68px;height:68px;border-radius:21px;font-size:32px;display:grid;place-items:center;box-shadow:0 5px 0 #0002}
+h3{text-align:center;font-size:19px;margin:6px 0}
+.muted{text-align:center;color:#8a7558;font-size:14px;margin-bottom:10px}
+.opt{display:block;width:100%;background:#fff;color:#38240f;border:2px solid #ead7ae;border-radius:15px;padding:13px;margin-bottom:8px;font-weight:800}
+.line{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 13px;margin-bottom:6px;font-weight:700;overflow-wrap:anywhere;color:#38240f}
+.line.on{background:#ffe8a8}
+#modal{position:fixed;inset:0;z-index:9;background:#0008;display:none;align-items:flex-end}
+#modal>div{width:100%;max-height:85%;overflow-y:auto;background:#fbf3e4;color:#38240f;border-radius:26px 26px 0 0;padding:18px}
+input,textarea,select{width:100%;border:2px solid #ead7ae;border-radius:13px;padding:12px;margin-bottom:9px;background:#fff;color:#38240f;user-select:text}
+#toast{position:fixed;z-index:10;left:50%;top:40%;transform:translate(-50%,-50%);background:#000d;padding:14px 20px;border-radius:15px;font-weight:900;text-align:center;display:none;width:max-content;max-width:85%}
+.climber{transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
+.light{animation:blink 1.6s infinite alternate}@keyframes blink{to{opacity:.35}}
+</style></head><body>
+<canvas id="snow"></canvas>
+<main id="stage">
+  <div id="moon"></div>
+  <button class="chip" id="lang"></button>
+  <button class="chip" id="sound">🔇</button>
+  <button class="chip" id="admin" hidden>⚙️</button>
+  <div id="title">🎄</div>
+  <svg id="tree" viewBox="0 0 360 440"></svg>
+  <button id="mail"><svg viewBox="0 0 66 80" width="66" height="80"><rect x="27" y="52" width="12" height="28" fill="#6b4226"/><path d="M4 56V30a20 20 0 0 1 20-20h18a20 20 0 0 1 20 20v26z" fill="#d6333f"/><rect x="15" y="4" width="34" height="24" rx="3" fill="#fff4e0" transform="rotate(-8 32 16)"/><path d="M16 9l18 11 13-15" fill="none" stroke="#d9b98a" stroke-width="2"/><circle cx="32" cy="17" r="4" fill="#d6333f"/><rect x="4" y="30" width="58" height="26" fill="#d6333f"/><text x="33" y="49" fill="#ffe9a8" font-size="14" font-weight="900" text-anchor="middle">2027</text></svg><span class="badge" id="unread" hidden></span></button>
+  <div id="hint"></div>
+  <div id="tools"><button id="palette">🎨</button><button id="plus">＋</button><button id="minus">－</button></div>
+</main>
+<section id="sheet"><button id="grab" aria-label="panel"></button><div id="content"></div></section>
+<div id="modal"><div id="box"></div></div>
+<div id="toast"></div>
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#0b1730'); tg?.disableVerticalSwipes?.();
+const $ = id => document.getElementById(id);
+const T = {
+ uz:{tree:n=>`${n}ning archasi`,hint:"Ismlarni ko'rish uchun ikki barmoq bilan kattalashtir yoki ikki marta bos",send:n=>n?`Yana ${n} ta do'stga yuborish`:"Do'stlarga yuborish",story:"Story",channel:"Kanal",card:"Tabriknoma",letters:"Maktublar",round:"yangi savollar",roundN:"2-raund",decorate:"Archamni bezash",welcome:"Archangizni bezang!",welcome2:"Savollarga javob bering, keyin do'stlaringizga yuboring",self:"O'zingiz haqingizda javob bering",climb:"Archaga chiqish",know:n=>`${n}ni qanchalik bilasan?`,know2:"To'g'ri topsang bir qavat tepaga chiqasan",right:"✅ To'g'ri! Tepaga!",wrong:"❌ Topolmadingiz",result:(s,t)=>`Siz ${s}/${t}-qavatga chiqdingiz (${Math.round(s*100/t)}%)`,mine:"O'z archamga o'tish",write:"Maktub yozish",send1:"Yuborish",sent:"Yuborildi 💌",empty:"Hali maktub yo'q",who:"Kim sizni yaxshi biladi?",nobody:"Hali hech kim o'ynamadi",where:"Qayerdansan? 🏆",where2:"Bezagan va o'ynagan archalaring ham hisobga o'tadi",invite:"🎄 Meni qanchalik bilasan? Archamga chiqib ko'r!",first:"Avval archangizni bezang",nochan:"Kanal hali ulanmagan",nostory:"Telegram'ni yangilang: story ishlamayapti",close:"Yopish",theme:"Archa rangi",greet:["Yangi yilingiz muborak! 🎄","2027-yil sizga omad keltirsin! ✨","Orzularingiz ushalsin! 🎁"]},
+ ru:{tree:n=>`Ёлка: ${n}`,hint:"Чтобы увидеть имена, увеличь двумя пальцами или нажми дважды",send:n=>n?`Отправить ещё ${n} друзьям`:"Отправить друзьям",story:"История",channel:"Канал",card:"Открытка",letters:"Письма",round:"новые вопросы",roundN:"2-раунд",decorate:"Нарядить ёлку",welcome:"Наряди свою ёлку!",welcome2:"Ответь на вопросы и отправь друзьям",self:"Ответь о себе",climb:"Забраться на ёлку",know:n=>`Насколько хорошо ты знаешь: ${n}?`,know2:"Угадал — поднимаешься на этаж",right:"✅ Верно! Вверх!",wrong:"❌ Не угадал",result:(s,t)=>`Ты поднялся на ${s}/${t} (${Math.round(s*100/t)}%)`,mine:"К моей ёлке",write:"Написать письмо",send1:"Отправить",sent:"Отправлено 💌",empty:"Писем пока нет",who:"Кто тебя знает лучше?",nobody:"Пока никто не играл",where:"Откуда ты? 🏆",where2:"Твои ёлки и игры тоже считаются",invite:"🎄 Насколько ты меня знаешь? Заберись на мою ёлку!",first:"Сначала наряди ёлку",nochan:"Канал не подключён",nostory:"Обнови Telegram для историй",close:"Закрыть",theme:"Цвет ёлки",greet:["С Новым годом! 🎄","Пусть 2027 принесёт удачу! ✨","Пусть мечты сбудутся! 🎁"]}
+};
+let lang = 'uz';
+try { lang = localStorage.lang === 'ru' ? 'ru' : 'uz'; } catch(e) {}
+let t = T[lang], S = null, busy = false, zoom = 1, panX = 0, panY = 0;
+let code = new URLSearchParams(location.search).get('code') || '';
+
+// HTML yaratish: foydalanuvchi matni faqat textContent orqali qo'yiladi
+function h(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids.filter(k => k !== null && k !== false));
+  return e;
+}
+const btn = (cls, text, onclick) => h('button', {className:cls, onclick}, text);
+function toast(text, ms = 1700) {
+  const e = $('toast'); e.textContent = text; e.style.display = 'block';
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => e.style.display = 'none', ms);
+}
+async function api(action, data = {}) {
+  if (busy) return null;
+  busy = true;
+  try {
+    const r = await fetch('/api/' + action, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({initData: tg?.initData || '', code, ...data})});
+    const j = await r.json();
+    if (!r.ok) { toast(j.error, 3000); return null; }
+    S = j; render(); return j;
+  } catch(e) { toast('Internet aloqasini tekshiring', 3000); return null; }
+  finally { busy = false; }
+}
+
+// ---------- Archa ----------
+const NS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  parent?.append(e); return e;
+}
+const THEMES = [['#2f8a4f','#175c34'],['#3f8fb5','#1e5578'],['#b4568c','#79295a'],['#7d6bc4','#463686']];
+const DECOR = ['🔴','🔔','🎁','❄️','🍬','🎀','🟡','🍊','🔵','🕯️'];
+function drawTree() {
+  const svg = $('tree'); svg.replaceChildren();
+  const n = S.total || 10, top = 62, bottom = 382, step = (bottom - top) / n;
+  const [c1, c2] = THEMES[S.theme] || THEMES[0];
+  const g = s('linearGradient', {id:'g', x1:0, y1:0, x2:0, y2:1}, s('defs', {}, svg));
+  s('stop', {offset:0, 'stop-color':c1}, g); s('stop', {offset:1, 'stop-color':c2}, g);
+  s('ellipse', {cx:180, cy:426, rx:150, ry:13, fill:'#cdddf2'}, svg);
+  s('rect', {x:164, y:372, width:32, height:30, fill:'#6b4226'}, svg);
+  s('path', {d:'M146 394h68l-9 36h-50z', fill:'#c8353f'}, svg);
+  s('rect', {x:142, y:390, width:76, height:10, rx:4, fill:'#e5545d'}, svg);
+  const half = i => 38 + (i + 1) * (112 / n);          // i: 0 = eng yuqori qavat
+  for (let i = n - 1; i >= 0; i--) {
+    const y0 = top + i * step - 18, y1 = top + (i + 1) * step + 5, w = half(i);
+    let d = `M180 ${y0} L${180 + w} ${y1}`;
+    for (let k = 1; k <= 6; k++) d += ` Q${180 + w - (k - .5) * w / 3} ${y1 - 11} ${180 + w - k * w / 3} ${y1}`;
+    s('path', {d: d + 'Z', fill:'url(#g)', stroke:'#0003'}, svg);
+  }
+  for (let floor = 1; floor <= S.decorated; floor++) {   // qavatlar pastdan sanaladi
+    const i = n - floor, y = top + (i + 1) * step - 5, w = half(i) * .72;
+    s('path', {d:`M${180 - w} ${y - 9} Q180 ${y + 9} ${180 + w} ${y - 9}`, fill:'none', stroke:'#f2cf6b', 'stroke-width':1.3, opacity:.8}, svg);
+    for (let k = 0; k < 5; k++) s('circle', {class:'light', cx:180 - w * .8 + k * w * .4, cy:y - 3 + (k === 2 ? 3 : k % 4 ? 1 : -3), r:2.6, fill:['#ff6b6b','#ffd93d','#6bcBff','#c58bff'][(k + floor) % 4], style:`animation-delay:${k * .3}s`}, svg);
+    s('text', {x:180 + (floor % 2 ? -1 : 1) * w * .45, y:y - 10, 'font-size':Math.min(17, step * .65), 'text-anchor':'middle'}, svg, DECOR[(floor - 1) % 10]);
+  }
+  s('text', {x:180, y:56, 'font-size':44, 'text-anchor':'middle', fill:'#ffd24a', style:'filter:drop-shadow(0 0 9px #ffcf4a)'}, svg, '★');
+  const seen = {};
+  S.players.forEach((p, idx) => {
+    const floor = p.score, k = seen[floor] = (seen[floor] || 0) + 1;
+    const i = n - floor, y = floor ? top + i * step + step / 2 : 400;
+    const spread = floor ? half(Math.min(i, n - 1)) * .7 : 120;
+    const x = 180 + (k === 1 ? 0 : (k % 2 ? -1 : 1) * Math.min(spread, Math.floor(k / 2) * 27));
+    const a = s('g', {class:'climber'}, svg);
+    a.style.transform = `translate(${x}px,${y}px)`;
+    s('circle', {r:13, fill:['#e8a21c','#3b9be0','#e0578b','#4bb36a'][idx % 4], stroke:p.me ? '#ffd24a' : '#fff', 'stroke-width':p.me ? 3 : 1.5}, a);
+    s('text', {y:5, 'font-size':13, 'font-weight':900, fill:'#fff', 'text-anchor':'middle'}, a, [...p.name][0] || '?');
+    if (p.photo) {
+      s('circle', {r:12}, s('clipPath', {id:'a' + idx}, a));
+      s('image', {href:p.photo, x:-12, y:-12, width:24, height:24, 'clip-path':`url(#a${idx})`}, a);
+    }
+    s('text', {class:'nm', y:21, 'font-size':8, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', stroke:'#000', 'stroke-width':2, 'paint-order':'stroke'}, a, p.name.slice(0, 14));
+  });
+  applyZoom();
+}
+function applyZoom() {
+  if (zoom === 1) panX = panY = 0;
+  $('tree').style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+  document.querySelectorAll('.nm').forEach(e => e.style.display = zoom >= 1.5 ? '' : 'none');
+}
+const setZoom = z => { zoom = Math.min(3.5, Math.max(1, z)); if (zoom > 1) $('hint').hidden = true; applyZoom(); };
+$('plus').onclick = () => setZoom(zoom + .5);
+$('minus').onclick = () => setZoom(zoom - .5);
+const pts = new Map(); let lastTap = 0, dist = 0;
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  pts.set(e.pointerId, e);
+  if (pts.size === 1) { if (Date.now() - lastTap < 300) setZoom(zoom > 1 ? 1 : 2); lastTap = Date.now(); }
+});
+stage.addEventListener('pointermove', e => {
+  const old = pts.get(e.pointerId); if (!old) return;
+  pts.set(e.pointerId, e);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (dist) setZoom(zoom * d / dist);
+    dist = d;
+  } else if (zoom > 1) { panX += e.clientX - old.clientX; panY += e.clientY - old.clientY; applyZoom(); }
+});
+['pointerup','pointercancel','pointerleave'].forEach(n => stage.addEventListener(n, e => { pts.delete(e.pointerId); dist = 0; }));
+
+// ---------- Pastki panel ----------
+function render() {
+  $('lang').textContent = '🌐 ' + lang.toUpperCase();
+  $('title').textContent = t.tree(S.owner);
+  $('hint').textContent = t.hint;
+  $('admin').hidden = !S.isAdmin;
+  $('unread').hidden = !S.unread; $('unread').textContent = S.unread;
+  $('palette').hidden = !S.mine;
+  if (S.question) $('hint').hidden = true;
+  drawTree();
+  const c = $('content'); c.replaceChildren();
+  const add = (...k) => c.append(...k.filter(Boolean));
+  const q = S.question;
+  if (q) {
+    add(h('p', {className:'muted'}, `${q.pos + 1}/${S.total} · ${S.draft ? t.self : t.know(S.owner)}`), h('h3', {}, q.text));
+    q.options.forEach((o, i) => add(btn('opt', o, () => answer(q, i))));
+    return;
+  }
+  if (S.mine && !S.hasTree) {
+    add(h('h3', {}, t.welcome), h('p', {className:'muted'}, t.welcome2), btn('big', '🎄 ' + t.decorate, () => api('new')));
+  } else if (S.mine) {
+    add(btn('big', '📤 ' + t.send(S.friendsLeft), share));
+    const tile = (icon, bg, label, fn, count) => h('button', {onclick:fn},
+      h('span', {className:'ico', style:'background:' + bg}, icon, count ? h('span', {className:'badge'}, String(count)) : null), label);
+    add(h('div', {className:'row'},
+      tile('📸', 'linear-gradient(45deg,#f9a13a,#e0307a,#8a3ab9)', t.story, story),
+      tile('📢', '#3ea6e6', t.channel, channel),
+      tile('🎁', '#fff', t.card, card),
+      tile('💌', '#ee5a6c', t.letters, letters, S.unread)));
+    add(btn('big alt', `🎄 ${t.roundN}: ${t.round}`, () => api('new')));
+    add(h('h3', {}, t.who));
+    if (!S.players.length) add(h('p', {className:'muted'}, t.nobody));
+    S.players.forEach(p => add(h('div', {className:'line'}, h('span', {}, p.name), h('span', {}, `${p.score}/${S.total}`))));
+  } else {
+    if (!S.play) add(h('h3', {}, t.know(S.owner)), h('p', {className:'muted'}, t.know2), btn('big', '🧗 ' + t.climb, () => api('join')));
+    else add(h('h3', {}, '🏁 ' + t.result(S.play.score, S.total)));
+    add(btn('big alt', '💌 ' + t.write, writeLetter));
+    add(btn('big alt', '🎄 ' + (S.hasTree ? t.mine : t.decorate), () => { code = ''; api(S.hasTree ? 'state' : 'new'); }));
+  }
+  add(h('h3', {}, t.where), h('p', {className:'muted'}, t.where2));
+  S.regions.forEach(([name, count], i) => add(h('button', {className:'line' + (name === S.region ? ' on' : ''), style:'width:100%', onclick:() => api('region', {region:name})}, h('span', {}, `${i + 1}. ${name}`), h('span', {}, String(count)))));
+}
+async function answer(q, choice) {
+  if (S.draft) { await api('draft', {key:q.key, pos:q.pos, choice}); return; }
+  const r = await api('play', {pos:q.pos, choice});
+  if (r && 'right' in r) {
+    toast(r.right ? t.right : t.wrong, 1100);
+    tg?.HapticFeedback?.notificationOccurred(r.right ? 'success' : 'error');
+  }
+}
+
+// ---------- Tugmalar ----------
+function modal(title, ...kids) {
+  $('box').replaceChildren(h('h3', {}, title), ...kids, btn('big alt', t.close, closeModal));
+  $('modal').style.display = 'flex';
+}
+const closeModal = () => $('modal').style.display = 'none';
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+function openShare(text, url) {
+  const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  tg ? tg.openTelegramLink(link) : window.open(link);
+}
+const share = () => openShare(t.invite, S.link);
+function channel() { S.channel ? tg.openTelegramLink('https://t.me/' + S.channel) : toast(t.nochan); }
+function card() {
+  const text = h('textarea', {rows:3, value:t.greet[0], maxLength:300});
+  modal('🎁 ' + t.card, ...t.greet.map(g => btn('opt', g, () => text.value = g)), text,
+    btn('big', t.send1, () => openShare(text.value, S.link)));
+}
+async function letters() {
+  if (!S.mine) return writeLetter();
+  const r = await api('letters'); if (!r) return;
+  modal('💌 ' + t.letters, ...(r.letters.length ? r.letters.map(l => h('div', {className:'line'}, `${l.from}: ${l.text}`)) : [h('p', {className:'muted'}, t.empty)]));
+}
+function writeLetter() {
+  const text = h('textarea', {rows:4, maxLength:500});
+  modal('💌 ' + t.write, text, btn('big', t.send1, async () => {
+    if (text.value.trim() && await api('letter', {text:text.value})) { closeModal(); toast(t.sent); }
+  }));
+}
+$('mail').onclick = () => S && letters();
+$('palette').onclick = () => modal('🎨 ' + t.theme, h('div', {className:'row'}, ...THEMES.map((c, i) =>
+  h('button', {onclick:async () => { await api('theme', {theme:i}); closeModal(); }}, h('span', {className:'ico', style:'background:' + c[0]}, '🎄')))));
+async function story() {
+  if (!S.hasTree) return toast(t.first);
+  if (!tg?.shareToStory || !tg.isVersionAtLeast('7.8')) return toast(t.nostory, 3000);
+  const copy = $('tree').cloneNode(true);
+  copy.removeAttribute('style'); copy.removeAttribute('id');
+  copy.setAttribute('xmlns', NS); copy.setAttribute('width', 1080); copy.setAttribute('height', 1320);
+  copy.querySelectorAll('image,.nm').forEach(e => e.remove());
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  await img.decode();
+  const cv = h('canvas', {width:1080, height:1920}), x = cv.getContext('2d');
+  x.fillStyle = '#10213f'; x.fillRect(0, 0, 1080, 1920);
+  x.drawImage(img, 0, 400, 1080, 1320);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 70px system-ui';
+  x.fillText(t.tree(S.owner), 540, 280, 980);
+  const r = await api('story', {image:cv.toDataURL('image/jpeg', .85)});
+  if (r) tg.shareToStory(r.url, {text:`${t.invite}\n${S.link}`});
+}
+$('admin').onclick = adminPanel;
+async function adminPanel(action = 'q_list', data = {}) {
+  const r = await api(typeof action === 'string' ? action : 'q_list', data); if (!r) return;
+  const q = h('input', {placeholder:'Savol', maxLength:200});
+  const o = h('textarea', {rows:4, placeholder:'Javob variantlari (har biri alohida qatorda)'});
+  modal(`⚙️ Savollar (${r.questions.length})`, q, o,
+    btn('big', "➕ Qo'shish", () => adminPanel('q_add', {text:q.value, options:o.value.split('\n')})),
+    ...r.questions.map(i => h('div', {className:'line'}, h('span', {}, `${i.text} (${i.options.join(', ')})`),
+      btn('', '🗑', () => adminPanel('q_del', {id:i.id})))));
+}
+$('grab').onclick = () => $('sheet').classList.toggle('small');
+$('lang').onclick = () => {
+  lang = lang === 'uz' ? 'ru' : 'uz'; t = T[lang];
+  try { localStorage.lang = lang; } catch(e) {}
+  if (S) render();
+};
+
+// ---------- Musiqa (Jingle Bells) va qor ----------
+let audio = null, tune = null;
+$('sound').onclick = () => {
+  if (tune) { clearInterval(tune); tune = null; $('sound').textContent = '🔇'; return; }
+  audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  const E = 659, G = 784, C = 523, D = 587, F = 698;
+  const notes = [E,E,E,0,E,E,E,0,E,G,C,D,E,0,0,0,F,F,F,F,F,E,E,E,E,D,D,E,D,0,G,0];
+  let i = 0;
+  tune = setInterval(() => {
+    const f = notes[i++ % notes.length]; if (!f) return;
+    const o = audio.createOscillator(), v = audio.createGain();
+    o.frequency.value = f; v.gain.setValueAtTime(.08, audio.currentTime);
+    v.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .35);
+    o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + .36);
+  }, 230);
+  $('sound').textContent = '🔊';
+};
+const cv = $('snow'), ctx = cv.getContext('2d');
+const flakes = Array.from({length:70}, () => ({x:Math.random(), y:Math.random(), r:Math.random() * 2.2 + .6}));
+(function snow() {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#ffffffb0';
+  const limit = $('stage').clientHeight;
+  for (const f of flakes) {
+    f.y += f.r * .00035; if (f.y > 1) f.y = 0;
+    ctx.beginPath(); ctx.arc(f.x * cv.width, f.y * limit, f.r, 0, 7); ctx.fill();
+  }
+  requestAnimationFrame(snow);
+})();
+api('state');
+setTimeout(() => $('hint').hidden = true, 7000);
+</script></body></html>
